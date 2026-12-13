@@ -14,11 +14,10 @@ function card(review){
  const photo=httpsUrl(review.profilePhotoUrl);
  if(photo){const img=make('img','avatar');img.src=photo;img.alt='';img.width=44;img.height=44;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.replaceWith(fallback());author.append(img);}else author.append(fallback());
  const info=make('div','author-info');info.append(make('div','name',review.reviewerName||'Google user'));
- const date=new Date(review.createTime);
- if(Number.isFinite(date.getTime())){const t=make('time','date',new Intl.DateTimeFormat('en',{month:'short',day:'numeric',year:'numeric'}).format(date));t.dateTime=date.toISOString();info.append(t);}
+ const stars=make('span','review-stars','★★★★★');stars.setAttribute('role','img');stars.setAttribute('aria-label','5 out of 5 stars');info.append(stars);
  author.append(info);el.append(author);
  const preview=embedded?reviewExcerpt(review.text):{text:review.text,truncated:false};
- const stars=make('span','review-stars','★★★★★');stars.setAttribute('role','img');stars.setAttribute('aria-label','5 out of 5 stars');el.append(stars,make('p','text',preview.text));
+ el.append(make('p','text',preview.text));
  if(preview.truncated){const a=make('a','read-full','Read full review');a.href=reviewLink(review.id);a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Read full review by '+(review.reviewerName||'Google user'));el.append(a);}
  const photos=(Array.isArray(review.photos)?review.photos:[]).map(httpsUrl).filter(Boolean).slice(0,embedded?1:4);
  if(photos.length){const grid=make('div','photos');for(const url of photos){const a=make('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Open review photo');const img=make('img');img.src=url;img.alt='Photo attached to this review';img.loading='lazy';img.width=180;img.height=180;a.append(img);grid.append(a);}el.append(grid);}

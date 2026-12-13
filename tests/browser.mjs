@@ -22,6 +22,13 @@ async function checkFrame(page,url,width,height,originals){
  await frame.locator('body[data-ready="true"]').waitFor({timeout:15000});
  assert.equal(await frame.locator('.version').innerText(),expectedVersion);
  const count=await frame.locator('.review').count();assert.equal(count,Math.min(5,originals.size),'Initial review count must be five when available');
+ assert.equal(await frame.locator('.review time,.review .date').count(),0);
+ const headers=await frame.locator('.review .author-info > .name + .review-stars').evaluateAll(stars=>stars.map(s=>{
+  const avatar=s.closest('.author').querySelector('.avatar');
+  return [getComputedStyle(s.previousElementSibling).fontSize,avatar.offsetWidth,avatar.offsetHeight,getComputedStyle(s).fontSize];
+ }));
+ assert.equal(headers.length,count);
+ for(const header of headers)assert.deepEqual(header,['16px',44,44,'24px']);
  const rendered=await frame.locator('.review').evaluateAll(es=>es.slice(0,3).map(c=>{
   const t=c.querySelector('.text'),p=c.querySelector('.photos'),r=t.getBoundingClientRect();
   return {id:c.dataset.reviewId,text:t.textContent,chars:t.textContent.length,width:r.width,height:r.height,
@@ -82,9 +89,11 @@ try{
   const eligible=Number(await page.locator('body').getAttribute('data-eligible'));
   const before=await page.locator('.review').count();assert.equal(before,Math.min(5,eligible));
   if(await page.locator('#more').isVisible()){await page.locator('#more').click();const added=await page.locator('.review').count()-before;assert.equal(added,Math.min(15,eligible-before));}
-  const dates=await page.locator('.review time').evaluateAll(es=>es.map(e=>Date.parse(e.dateTime)));
-  assert.ok(dates.every((d,i)=>i===0||dates[i-1]>=d),'Chronological ordering failed');
   const ids=await page.locator('.review').evaluateAll(es=>es.map(e=>e.dataset.reviewId));assert.equal(ids.length,new Set(ids).size);
+  const created=new Map(source.reviews.map(r=>[r.id,Date.parse(r.createTime)]));
+  const dates=ids.map(id=>created.get(id));
+  assert.ok(dates.every(Number.isFinite));
+  assert.ok(dates.every((d,i)=>i===0||dates[i-1]>=d),'Chronological ordering failed');
   for(const s of ['.rating','.count','.name','.text'])if(await page.locator(s).count())assert.match(await page.locator(s).first().evaluate(el=>getComputedStyle(el).fontFamily),/Arial/i);
   if(eligible>=3){
    const originals=new Map(source.reviews.map(r=>[r.id,r.text]));
